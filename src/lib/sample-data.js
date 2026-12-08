@@ -109,7 +109,6 @@ export async function addSampleData(userId) {
   }
   await prisma.user.update({ where: { id: userId }, data: {
       usageMonth: thisMonth(), creditsUsed: credits,
-      voiceAbout: "A small plant shop that helps beginners.",
       voiceStyle: "Warm and a little funny. Short sentences.",
       voiceAvoid: "unlock, game-changer, elevate",
     } });
