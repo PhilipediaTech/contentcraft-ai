@@ -1,321 +1,52 @@
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
-import { Button } from "@/components/ui/Button";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/Card";
-import {
-  Sparkles,
-  Zap,
-  Image as ImageIcon,
-  FileText,
-  TrendingUp,
-  Check,
-} from "lucide-react";
+import { cookies } from "next/headers";
+import { FolderOpen, PenLine, Search, SlidersHorizontal } from "lucide-react";
+import Logo from "@/components/Logo";
+import { ActionButton } from "@/components/forms";
+import { startDemo } from "@/lib/actions";
 
-export default function HomePage() {
+const FEATURES = [
+  [SlidersHorizontal, "Start from a short brief", "Say what it’s about, who it’s for and what to mention. Pick a tone."],
+  [PenLine, "Make it yours", "Every draft opens in an editor. Change it, copy it or download it."],
+  [FolderOpen, "Keep work together", "Group drafts into projects, one for each campaign or client."],
+  [Search, "Find it again", "Search everything you’ve written, and star the ones you like."],
+];
+
+export default async function HomePage() {
+  // Only checks that a cookie exists, so this page loads even if the database is down.
+  const signedIn = (await cookies()).has("session");
   return (
-    <div className="min-h-screen bg-gradient-to-b from-purple-50 via-white to-blue-50">
-      <Navbar />
-
-      {/* Hero Section */}
-      <section className="pt-32 pb-20 px-4">
-        <div className="max-w-7xl mx-auto text-center">
-          <div className="inline-flex items-center space-x-2 bg-purple-100 text-purple-700 px-4 py-2 rounded-full text-sm font-medium mb-8">
-            <Sparkles className="w-4 h-4" />
-            <span>AI-Powered Content Generation</span>
-          </div>
-
-          <h1 className="text-5xl md:text-7xl font-bold text-gray-900 mb-6">
-            Create Amazing Content
-            <br />
-            <span className="bg-gradient-to-r from-purple-600 to-blue-500 bg-clip-text text-transparent">
-              In Seconds
-            </span>
-          </h1>
-
-          <p className="text-xl text-gray-600 mb-10 max-w-2xl mx-auto">
-            Generate blog posts, social media content, and AI images instantly.
-            Save time and boost your creativity with ContentCraft AI.
-          </p>
-
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link href="/auth/signup">
-              <Button size="lg" className="text-lg px-8">
-                Start Free Trial
-              </Button>
-            </Link>
-            <Link href="#features">
-              <Button size="lg" variant="outline" className="text-lg px-8">
-                Learn More
-              </Button>
-            </Link>
-          </div>
-
-          {/* Stats */}
-          <div className="mt-20 grid grid-cols-3 gap-8 max-w-3xl mx-auto">
-            <div>
-              <div className="text-4xl font-bold text-purple-600">10K+</div>
-              <div className="text-gray-600 mt-2">Active Users</div>
+    <>
+      <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 p-4 sm:px-8"><Logo /><Link className="btn-plain" href={signedIn ? "/app" : "/sign-in"}>{signedIn ? "Open app" : "Sign in"}</Link></header>
+      <main>
+        <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-12 sm:px-8 lg:grid-cols-2 lg:py-20">
+          <div>
+            <h1 className="text-4xl leading-tight sm:text-5xl">From idea to first draft.</h1>
+            <p className="mt-5 max-w-lg text-lg text-soft">Write blog posts, emails and social posts from a few notes, then edit and organise them in one place.</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              {signedIn ? <Link className="btn-main" href="/app">Open your account</Link> : <><ActionButton className="btn-main" busy="Opening the demo…" action={startDemo}>Try the demo</ActionButton><Link className="btn-plain" href="/sign-up">Create an account</Link></>}
             </div>
-            <div>
-              <div className="text-4xl font-bold text-purple-600">1M+</div>
-              <div className="text-gray-600 mt-2">Content Generated</div>
+            {!signedIn && <p className="mt-3 text-sm text-soft">The demo opens straight away. No email needed.</p>}
+          </div>
+          <figure className="card p-0 shadow-sm">
+            <div className="border-b border-line p-5">
+              <p className="mb-1 text-sm font-semibold text-soft">Your notes</p>
+              <p className="font-semibold">Spring plant sale</p>
+              <ul className="mt-1 list-inside list-disc text-soft"><li>Starts Friday</li><li>20% off house plants</li><li>Free pots while they last</li></ul>
             </div>
-            <div>
-              <div className="text-4xl font-bold text-purple-600">4.9/5</div>
-              <div className="text-gray-600 mt-2">User Rating</div>
+            <div className="rounded-b-xl bg-brand-50 p-5">
+              <p className="mb-2 text-sm font-semibold text-brand-800">Your draft</p>
+              <p className="whitespace-pre-line">{"🌿 Your windowsill called. It’s lonely.\n\nOur spring sale starts on Friday:\n\n→ 20% off every house plant\n→ Free pots while they last\n\nTag the friend who talks to their plants."}</p>
             </div>
+          </figure>
+        </section>
+        <section className="border-y border-line bg-white">
+          <div className="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:grid-cols-2 sm:px-8 lg:grid-cols-4">
+            {FEATURES.map(([Icon, title, text]) => <div key={title}><Icon className="mb-3 text-brand-700" aria-hidden /><h2 className="mb-1 text-lg">{title}</h2><p className="text-soft">{text}</p></div>)}
           </div>
-        </div>
-      </section>
-
-      {/* Features Section */}
-      <section id="features" className="py-20 px-4">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">
-              Powerful Features
-            </h2>
-            <p className="text-xl text-gray-600">
-              Everything you need to create amazing content
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            <Card className="hover:shadow-lg transition">
-              <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mb-4">
-                <FileText className="w-6 h-6 text-purple-600" />
-              </div>
-              <CardHeader>
-                <CardTitle>AI Text Generation</CardTitle>
-              </CardHeader>
-              <CardContent>
-                Generate blog posts, social media captions, emails, and more
-                with advanced AI technology.
-              </CardContent>
-            </Card>
-
-            <Card className="hover:shadow-lg transition">
-              <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mb-4">
-                <ImageIcon className="w-6 h-6 text-blue-600" />
-              </div>
-              <CardHeader>
-                <CardTitle>AI Image Creation</CardTitle>
-              </CardHeader>
-              <CardContent>
-                Create stunning images from text descriptions using cutting-edge
-                AI models.
-              </CardContent>
-            </Card>
-
-            <Card className="hover:shadow-lg transition">
-              <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mb-4">
-                <Zap className="w-6 h-6 text-green-600" />
-              </div>
-              <CardHeader>
-                <CardTitle>Lightning Fast</CardTitle>
-              </CardHeader>
-              <CardContent>
-                Get your content in seconds, not hours. Our AI works at
-                incredible speeds.
-              </CardContent>
-            </Card>
-
-            <Card className="hover:shadow-lg transition">
-              <div className="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center mb-4">
-                <TrendingUp className="w-6 h-6 text-yellow-600" />
-              </div>
-              <CardHeader>
-                <CardTitle>SEO Optimized</CardTitle>
-              </CardHeader>
-              <CardContent>
-                All content is optimized for search engines to help you rank
-                higher.
-              </CardContent>
-            </Card>
-
-            <Card className="hover:shadow-lg transition">
-              <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center mb-4">
-                <Sparkles className="w-6 h-6 text-red-600" />
-              </div>
-              <CardHeader>
-                <CardTitle>Multiple Templates</CardTitle>
-              </CardHeader>
-              <CardContent>
-                Choose from dozens of templates for different content types and
-                industries.
-              </CardContent>
-            </Card>
-
-            <Card className="hover:shadow-lg transition">
-              <div className="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center mb-4">
-                <FileText className="w-6 h-6 text-indigo-600" />
-              </div>
-              <CardHeader>
-                <CardTitle>Content Library</CardTitle>
-              </CardHeader>
-              <CardContent>
-                Save and organize all your generated content in one place.
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      </section>
-
-      {/* Pricing Section */}
-      <section id="pricing" className="py-20 px-4 bg-gray-50">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">
-              Simple, Transparent Pricing
-            </h2>
-            <p className="text-xl text-gray-600">
-              Choose the plan that fits your needs
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
-            {/* Free Plan */}
-            <Card className="hover:shadow-xl transition">
-              <CardHeader>
-                <CardTitle>Free</CardTitle>
-                <div className="mt-4">
-                  <span className="text-4xl font-bold">$0</span>
-                  <span className="text-gray-600">/month</span>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <ul className="space-y-3 mb-6">
-                  <li className="flex items-center">
-                    <Check className="w-5 h-5 text-green-500 mr-2" />
-                    <span>10 credits/month</span>
-                  </li>
-                  <li className="flex items-center">
-                    <Check className="w-5 h-5 text-green-500 mr-2" />
-                    <span>Basic templates</span>
-                  </li>
-                  <li className="flex items-center">
-                    <Check className="w-5 h-5 text-green-500 mr-2" />
-                    <span>7-day history</span>
-                  </li>
-                </ul>
-                <Link href="/auth/signup">
-                  <Button variant="outline" className="w-full">
-                    Get Started
-                  </Button>
-                </Link>
-              </CardContent>
-            </Card>
-
-            {/* Pro Plan */}
-            <Card className="hover:shadow-xl transition border-2 border-purple-600 relative">
-              <div className="absolute -top-4 left-1/2 transform -translate-x-1/2 bg-purple-600 text-white px-4 py-1 rounded-full text-sm font-medium">
-                Most Popular
-              </div>
-              <CardHeader>
-                <CardTitle>Pro</CardTitle>
-                <div className="mt-4">
-                  <span className="text-4xl font-bold">$19</span>
-                  <span className="text-gray-600">/month</span>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <ul className="space-y-3 mb-6">
-                  <li className="flex items-center">
-                    <Check className="w-5 h-5 text-green-500 mr-2" />
-                    <span>500 credits/month</span>
-                  </li>
-                  <li className="flex items-center">
-                    <Check className="w-5 h-5 text-green-500 mr-2" />
-                    <span>All templates</span>
-                  </li>
-                  <li className="flex items-center">
-                    <Check className="w-5 h-5 text-green-500 mr-2" />
-                    <span>Unlimited history</span>
-                  </li>
-                  <li className="flex items-center">
-                    <Check className="w-5 h-5 text-green-500 mr-2" />
-                    <span>Priority support</span>
-                  </li>
-                </ul>
-                <Link href="/auth/signup">
-                  <Button className="w-full">Get Started</Button>
-                </Link>
-              </CardContent>
-            </Card>
-
-            {/* Enterprise Plan */}
-            <Card className="hover:shadow-xl transition">
-              <CardHeader>
-                <CardTitle>Enterprise</CardTitle>
-                <div className="mt-4">
-                  <span className="text-4xl font-bold">$99</span>
-                  <span className="text-gray-600">/month</span>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <ul className="space-y-3 mb-6">
-                  <li className="flex items-center">
-                    <Check className="w-5 h-5 text-green-500 mr-2" />
-                    <span>Unlimited credits</span>
-                  </li>
-                  <li className="flex items-center">
-                    <Check className="w-5 h-5 text-green-500 mr-2" />
-                    <span>Custom templates</span>
-                  </li>
-                  <li className="flex items-center">
-                    <Check className="w-5 h-5 text-green-500 mr-2" />
-                    <span>Team collaboration</span>
-                  </li>
-                  <li className="flex items-center">
-                    <Check className="w-5 h-5 text-green-500 mr-2" />
-                    <span>Dedicated support</span>
-                  </li>
-                </ul>
-                <Link href="/auth/signup">
-                  <Button variant="outline" className="w-full">
-                    Get Started
-                  </Button>
-                </Link>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      </section>
-
-      {/* CTA Section */}
-      <section className="py-20 px-4">
-        <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-4xl font-bold text-gray-900 mb-6">
-            Ready to Transform Your Content?
-          </h2>
-          <p className="text-xl text-gray-600 mb-8">
-            Join thousands of creators who are already using ContentCraft AI
-          </p>
-          <Link href="/auth/signup">
-            <Button size="lg" className="text-lg px-8">
-              Start Creating for Free
-            </Button>
-          </Link>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="bg-gray-900 text-white py-12 px-4">
-        <div className="max-w-7xl mx-auto text-center">
-          <div className="flex items-center justify-center space-x-2 mb-4">
-            <div className="w-8 h-8 bg-gradient-to-br from-purple-600 to-blue-500 rounded-lg flex items-center justify-center">
-              <span className="text-white font-bold text-xl">C</span>
-            </div>
-            <span className="text-xl font-bold">ContentCraft AI</span>
-          </div>
-          <p className="text-gray-400 mb-4">
-            AI-powered content generation platform
-          </p>
-          <p className="text-gray-500 text-sm">
-            © 2025 ContentCraft AI. All rights reserved.
-          </p>
-        </div>
-      </footer>
-    </div>
+        </section>
+      </main>
+      <footer className="mx-auto max-w-6xl px-4 py-8 text-sm text-soft sm:px-8">A portfolio project by <a className="underline" href="https://philipediatech.netlify.app">Philip Chukwu</a>.</footer>
+    </>
   );
 }
