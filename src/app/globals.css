@@ -3,6 +3,18 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    color-scheme: light;
+    --ink: 30 22 51; --soft: 95 88 115; --paper: 250 249 252; --card: 255 255 255; --line: 229 225 238; --field: 139 132 160;
+    --brand-50: 243 239 253; --brand-100: 230 222 251; --brand-600: 107 63 212; --brand-700: 90 47 192; --brand-800: 69 35 148;
+    --action: 90 47 192; --danger: 179 38 30; --warn: 138 83 0; --good: 21 111 74;
+  }
+  :root.dark {
+    color-scheme: dark;
+    --ink: 238 234 248; --soft: 176 168 198; --paper: 18 14 28; --card: 28 23 42; --line: 58 49 82; --field: 125 114 154;
+    --brand-50: 40 33 60; --brand-100: 56 43 96; --brand-600: 158 124 246; --brand-700: 190 166 255; --brand-800: 214 199 255;
+    --action: 108 66 214; --danger: 255 143 133; --warn: 240 180 92; --good: 116 214 166;
+  }
   body { @apply bg-paper font-sans text-ink antialiased; }
   h1, h2, h3 { @apply font-bold tracking-tight; }
   :focus-visible { @apply outline outline-2 outline-offset-2 outline-brand-600; }
@@ -10,14 +22,20 @@
 
 @layer components {
   .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 font-semibold transition-colors disabled:opacity-60; }
-  .btn-main { @apply btn bg-brand-700 text-white hover:bg-brand-800; }
-  .btn-plain { @apply btn border border-line bg-white hover:bg-brand-50; }
-  .btn-danger { @apply btn bg-danger text-white hover:bg-red-900; }
-  .card { @apply rounded-xl border border-line bg-white p-5; }
-  .input { @apply min-h-11 w-full rounded-lg border border-[#8b84a0] bg-white px-3 text-base; }
+  .btn-main { @apply btn bg-action text-white hover:brightness-90; }
+  .btn-plain { @apply btn border border-line bg-card hover:bg-brand-50; }
+  .btn-danger { @apply btn bg-[#b3261e] text-white hover:brightness-90; }
+  .card { @apply rounded-xl border border-line bg-card p-5; }
+  .input { @apply min-h-11 w-full rounded-lg border border-field bg-card px-3 text-base; }
   textarea.input { @apply py-2; }
   .input[aria-invalid="true"] { @apply border-danger; }
   .link { @apply font-semibold text-brand-700 underline; }
+  .article > * + * { @apply mt-4; }
+  .article h1 { @apply text-3xl; }
+  .article h2 { @apply mt-8 text-xl; }
+  .article ul { @apply list-disc pl-6; }
+  .article ol { @apply list-decimal pl-6; }
+  .article a { @apply link; }
 }
 
 @media (prefers-reduced-motion: reduce) {

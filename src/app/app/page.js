@@ -18,7 +18,7 @@ export default async function WritePage() {
     <>
       <h1 className="mb-6 text-2xl sm:text-3xl">What would you like to write?</h1>
       {!aiConnected() && (
-        <p className="mb-5 rounded-lg border border-line bg-white px-4 py-3">
+        <p className="mb-5 rounded-lg border border-line bg-card px-4 py-3">
           <strong>Template mode.</strong> AI is switched off on this site, so you get an outline to fill in instead of finished text. Everything else works the same.
         </p>
       )}

@@ -75,6 +75,9 @@ Which one are you trying first?
 
 #Gardening #SaveWater`;
 
+// When each example is planned for, in days from now.
+const PLAN = [["ready", 2], ["ready", 4], ["draft", 4], ["published", -3], ["draft", 9]];
+
 const PROJECTS = [
   ["Spring launch", [
     ["blog", "How to choose your first house plant", PLANT_POST, true],
@@ -93,14 +96,21 @@ export async function addSampleData(userId) {
   for (const [name, drafts] of PROJECTS) {
     const project = await prisma.project.create({ data: { userId, name } });
     for (const [type, title, body, favourite = false] of drafts) {
+      const [status, inDays] = PLAN[age];
       credits += TYPES[type].credits;
       await prisma.content.create({
         data: {
+          status, planDate: new Date(Date.now() + inDays * 86_400_000).toISOString().slice(0, 10),
           userId, projectId: project.id, type, title, brief: title, body, favourite,
           credits: TYPES[type].credits, source: "example", createdAt: new Date(Date.now() - ++age * 20 * 3_600_000),
         },
       });
     }
   }
-  await prisma.user.update({ where: { id: userId }, data: { usageMonth: thisMonth(), creditsUsed: credits } });
+  await prisma.user.update({ where: { id: userId }, data: {
+      usageMonth: thisMonth(), creditsUsed: credits,
+      voiceAbout: "A small plant shop that helps beginners.",
+      voiceStyle: "Warm and a little funny. Short sentences.",
+      voiceAvoid: "unlock, game-changer, elevate",
+    } });
 }

@@ -9,6 +9,8 @@ export const TYPES = {
   blog: { name: "Blog post", plural: "Blog posts", credits: 5, hint: "A full article with headings" },
 };
 
+export const STATUSES = { draft: "Draft", ready: "Ready", published: "Published" };
+
 export const TONES = ["Friendly", "Professional", "Playful", "Direct"];
 
 export const thisMonth = () => new Date().toISOString().slice(0, 7);

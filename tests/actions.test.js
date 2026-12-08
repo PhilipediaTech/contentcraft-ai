@@ -34,7 +34,14 @@ async function newPerson() {
   return { email, user: await prisma.user.findUnique({ where: { email } }), cookie: jar.get("session") };
 }
 const brief = (extra) => form({ type: "social", topic: "Spring sale", audience: "", tone: "Friendly", points: "", projectId: "", ...extra });
-const draft = async (extra) => (await goesTo(actions.createDraft(brief(extra)))).split("/").pop();
+/** Posts to one of our streaming routes and gives back every line. */
+async function post(path, values, headers = {}) {
+  const { POST } = await import(`@/app/api/${path}/route.js`);
+  const response = await POST(new Request(`http://localhost/api/${path}`, { method: "POST", headers: { host: "localhost", origin: "http://localhost", ...headers }, body: JSON.stringify(values) }));
+  return (await response.text()).split("\n").filter(Boolean).map((line) => JSON.parse(line));
+}
+const write = (extra) => post("draft", Object.fromEntries(brief(extra)));
+const draft = async (extra) => (await write(extra)).at(-1).id;
 
 beforeAll(async () => {
   mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
@@ -73,7 +80,8 @@ describe("accounts", () => {
   });
 
   it("needs a sign-in to do anything", async () => {
-    expect(await goesTo(actions.createDraft(brief()))).toBe("/sign-in");
+    expect((await write())[0].error).toMatch(/sign in/);
+    expect((await post("edit", { text: "Hi", edit: "fix" }))[0].error).toMatch(/sign in/);
     expect(await goesTo(actions.deleteProject("a".repeat(24)))).toBe("/sign-in");
   });
 
@@ -136,7 +144,8 @@ describe("drafts", () => {
     await newPerson();
     expect((await actions.saveDraft(id, form({ title: "x", body: "x" }))).error).toBeTruthy();
     expect((await actions.setFavourite(id, true)).error).toBeTruthy();
-    expect((await actions.createDraft(brief({ projectId: project.id }))).error).toBeTruthy();
+    expect((await write({ projectId: project.id }))[0].error).toBeTruthy();
+    expect((await post("draft", { sourceId: id, type: "email" }))[0].error).toMatch(/not there/);
     await goesTo(actions.deleteDraft(id));
     await actions.deleteProject(project.id);
     expect(await prisma.content.findUnique({ where: { id } })).toMatchObject({ favourite: false });
@@ -163,5 +172,92 @@ describe("demo", () => {
     const { GET } = await import("@/app/api/daily/route");
     expect(await (await GET()).json()).toEqual({ demosDeleted: 1 });
     expect(await prisma.content.count({ where: { userId: user.id } })).toBe(0);
+  });
+});
+
+describe("AI", () => {
+  let ai;
+  const credits = async (user) => (await prisma.user.findUnique({ where: { id: user.id } })).creditsUsed;
+  beforeAll(async () => {
+    ai = await (await import("../scripts/fake-ai.mjs")).startFakeAi(0, 0);
+    process.env.OPENAI_BASE_URL = ai.url;
+    process.env.OPENAI_API_KEY = "sk-test";
+  });
+  afterAll(() => {
+    ai.stop();
+    process.env.OPENAI_API_KEY = "";
+  });
+
+  it("writes a draft a piece at a time, then saves it", async () => {
+    await newPerson();
+    const lines = await write({ topic: "Bakery opening", points: "Free bread" });
+    expect(lines.filter((line) => line.text).length).toBeGreaterThan(2);
+    const saved = await prisma.content.findUnique({ where: { id: lines.at(-1).id } });
+    expect(saved).toMatchObject({ source: "ai", body: lines.map((line) => line.text ?? "").join("").trim() });
+  });
+
+  it("falls back to a template if the connection breaks half-way", async () => {
+    await newPerson();
+    const lines = await write({ topic: "please break" });
+    expect(lines.some((line) => line.reset)).toBe(true);
+    expect(await prisma.content.findUnique({ where: { id: lines.at(-1).id } })).toMatchObject({ source: "template" });
+  });
+
+  it("suggests an edit for one credit, and gives it back if that fails", async () => {
+    const { user } = await newPerson();
+    const good = await post("edit", { text: "One. Two. Three. Four.", edit: "shorter" });
+    expect(good.map((line) => line.text ?? "").join("")).toBe("One. Two.");
+    expect(await credits(user)).toBe(1);
+    expect((await post("edit", { text: "please fail", edit: "fix" })).at(-1).error).toBeTruthy();
+    expect(await credits(user)).toBe(1);
+    expect((await post("edit", { text: "Hi", edit: "custom", instruction: "" }))[0].error).toBeTruthy();
+    expect((await post("edit", { text: "Hi", edit: "toString" }))[0].error).toBeTruthy();
+  });
+
+  it("turns a draft into another format", async () => {
+    await newPerson();
+    const id = await draft();
+    const lines = await post("draft", { sourceId: id, type: "email" });
+    expect(await prisma.content.findUnique({ where: { id: lines.at(-1).id } })).toMatchObject({ type: "email", source: "ai" });
+    expect(await prisma.content.count({ where: { id } })).toBe(1);
+  });
+
+  it("only takes requests from our own pages", async () => {
+    await newPerson();
+    expect((await post("draft", {}, { origin: "https://elsewhere.example" }))[0].error).toMatch(/not allowed/);
+    expect((await post("edit", {}, { origin: "null" }))[0].error).toMatch(/not allowed/);
+  });
+
+  it("saves the person’s own voice", async () => {
+    const { user } = await newPerson();
+    await actions.saveVoice(form({ voiceAbout: "A bakery", voiceStyle: "Warm", voiceAvoid: "unlock" }));
+    expect(await prisma.user.findUnique({ where: { id: user.id } })).toMatchObject({ voiceAbout: "A bakery", voiceAvoid: "unlock" });
+  });
+});
+
+describe("versions and planning", () => {
+  it("keeps what was there before each change, up to twenty", async () => {
+    await newPerson();
+    const id = await draft();
+    const first = (await prisma.content.findUnique({ where: { id } })).body;
+    const save = (body, extra) => actions.saveDraft(id, form({ title: "T", body, ...extra }));
+    await save("Second");
+    await save("Second");
+    expect(await prisma.version.findMany({ where: { contentId: id } })).toMatchObject([{ body: first }]);
+    for (let i = 0; i < 22; i++) await save(`Change ${i}`);
+    expect(await prisma.version.count({ where: { contentId: id } })).toBe(20);
+    await newPerson();
+    await save("Not mine");
+    expect(await prisma.version.count({ where: { contentId: id } })).toBe(20);
+  });
+
+  it("plans a draft for a real day", async () => {
+    await newPerson();
+    const id = await draft();
+    const save = (extra) => actions.saveDraft(id, form({ title: "T", body: "B", ...extra }));
+    expect((await save({ status: "ready", planDate: "2026-12-25" })).ok).toBe(true);
+    expect(await prisma.content.findUnique({ where: { id } })).toMatchObject({ status: "ready", planDate: "2026-12-25" });
+    expect((await save({ planDate: "2026-02-31" })).fields.planDate).toBeTruthy();
+    expect((await save({ status: "owned" })).fields.status).toBeTruthy();
   });
 });

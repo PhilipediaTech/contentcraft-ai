@@ -75,11 +75,11 @@ export function ActionButton({ action, children, busy = "Please wait…", classN
 /** Asks first: "Delete", then "Yes, delete". */
 export function DeleteButton({ action, label = "Delete" }) {
   const [asking, setAsking] = useState(false);
-  if (!asking) return <button type="button" className="btn text-danger hover:bg-red-50" onClick={() => setAsking(true)}>{label}</button>;
+  if (!asking) return <button type="button" className="btn text-danger hover:bg-danger/10" onClick={() => setAsking(true)}>{label}</button>;
   return <ActionButton autoFocus className="btn-danger" busy="Deleting…" action={action}>Yes, delete</ActionButton>;
 }
 
-export function Dialog({ title, onClose, children }) {
+export function Dialog({ title, onClose, wide, children }) {
   const ref = useRef(null);
   const id = useId();
   useEffect(() => {
@@ -88,7 +88,7 @@ export function Dialog({ title, onClose, children }) {
     return () => dialog.close();
   }, []);
   return (
-    <dialog ref={ref} aria-labelledby={id} onCancel={(event) => { event.preventDefault(); onClose(); }} className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl p-6 text-ink shadow-xl backdrop:bg-ink/50">
+    <dialog ref={ref} aria-labelledby={id} onCancel={(event) => { event.preventDefault(); onClose(); }} className={`m-auto ${wide ? "w-[min(46rem,calc(100vw-2rem))]" : "w-[min(28rem,calc(100vw-2rem))]"} max-h-[90vh] overflow-auto rounded-2xl bg-card p-6 text-ink shadow-xl backdrop:bg-black/60`}>
       <div className="mb-4 flex items-center justify-between gap-4">
         <h2 id={id} className="text-xl">{title}</h2>
         <button type="button" aria-label="Close" onClick={onClose} className="-mr-2 grid h-11 w-11 place-items-center rounded-lg hover:bg-brand-50"><X size={20} aria-hidden /></button>

@@ -13,6 +13,10 @@ model User {
   email        String    @unique
   passwordHash String
   plan         String    @default("free")
+  // How they like to sound. Added to every AI request.
+  voiceAbout   String?
+  voiceStyle   String?
+  voiceAvoid   String?
   // Credits are counted up within a month, so changing plan never refills them.
   usageMonth   String    @default("")
   creditsUsed  Int       @default(0)
@@ -44,14 +48,30 @@ model Content {
   // "ai", "template" or "example": shown to the person, so a template is never passed off as AI.
   source     String
   favourite  Boolean  @default(false)
+  // Optional because drafts made before the calendar don't have them.
+  status     String?
+  planDate   String?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
   userId     String   @db.ObjectId
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   projectId  String?  @db.ObjectId
   project    Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  versions   Version[]
 
   @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, planDate])
+}
+
+// The text of a draft before each change.
+model Version {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  body      String
+  createdAt DateTime @default(now())
+  contentId String   @db.ObjectId
+  content   Content  @relation(fields: [contentId], references: [id], onDelete: Cascade)
+
+  @@index([contentId, createdAt(sort: Desc)])
 }
 
 model Project {

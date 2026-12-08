@@ -6,27 +6,20 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isId, prisma } from "./db";
-import { returnCredits, takeCredits } from "./credits";
+import { optional, parse as parseValues } from "./forms";
 import { UserError, clientIp, limit } from "./limits";
-import { PLANS, TONES, TYPES } from "./plans";
+import { PLANS, STATUSES } from "./plans";
+import { ownProject } from "./projects";
 import { addSampleData } from "./sample-data";
 import { endSession, requireUser, startSession } from "./session";
-import { titleFor, write } from "./writer";
 
 const ROUNDS = 12;
 const name = z.string().trim().min(1, "Enter your name.").max(80);
 const email = z.string().trim().toLowerCase().max(200).pipe(z.email("Enter a valid email address."));
 // bcrypt only reads the first 72 bytes.
 const password = z.string().min(8, "Use at least 8 characters.").refine((value) => Buffer.byteLength(value) <= 72, "Use 72 characters or fewer.");
+const parse = (shape, form) => parseValues(shape, Object.fromEntries(form));
 const anyPassword = z.string().min(1, "Enter your password.").max(200);
-
-function parse(shape, form) {
-  const result = z.object(shape).safeParse(Object.fromEntries(form));
-  if (result.success) return result.data;
-  const fields = {};
-  for (const issue of result.error.issues) fields[issue.path[0]] ??= issue.message;
-  throw new UserError("Please check the form.", fields);
-}
 
 /** Turns expected problems into messages and hides the details of the rest. */
 async function attempt(work) {
@@ -128,6 +121,15 @@ export async function deleteAccount(form) {
   return result.ok ? redirect("/") : result;
 }
 
+export async function saveVoice(form) {
+  const user = await requireUser();
+  return attempt(async () => {
+    await prisma.user.update({ where: { id: user.id }, data: parse({ voiceAbout: optional(500), voiceStyle: optional(500), voiceAvoid: optional(300) }, form) });
+    revalidatePath("/app", "layout");
+    return { ok: true, message: "Saved. Your next draft will use it." };
+  });
+}
+
 export async function changePlan(form) {
   const user = await requireUser();
   return attempt(async () => {
@@ -139,46 +141,6 @@ export async function changePlan(form) {
 }
 
 // ---------- Writing ----------
-
-const optional = (max) => z.string().trim().max(max, `Use ${max} characters or fewer.`).default("");
-
-async function ownProject(user, id) {
-  if (!id) return null;
-  if (!isId(id) || !(await prisma.project.findFirst({ where: { id, userId: user.id } }))) throw new UserError("That project is not there any more.");
-  return id;
-}
-
-export async function createDraft(form) {
-  const user = await requireUser();
-  let id;
-  const result = await attempt(async () => {
-    const data = parse({
-      type: z.enum(Object.keys(TYPES)),
-      topic: z.string().trim().min(3, "Say what it should be about.").max(200, "Use 200 characters or fewer."),
-      audience: optional(100),
-      tone: z.enum(TONES),
-      points: optional(1000),
-      projectId: optional(24),
-    }, form);
-    const projectId = await ownProject(user, data.projectId);
-    await limit(`write:${user.id}`, 10, 1);
-    const cost = TYPES[data.type].credits;
-    await takeCredits(user, cost);
-    try {
-      const points = data.points.split("\n").map((line) => line.replace(/^\s*[-•*]\s*/, "").trim()).filter(Boolean).slice(0, 8);
-      const { body, source } = await write({ type: data.type, topic: data.topic, audience: data.audience, tone: data.tone, points });
-      const saved = await prisma.content.create({
-        data: { userId: user.id, projectId, type: data.type, title: titleFor(data.type, body, data.topic), brief: data.topic, body, source, credits: cost },
-      });
-      id = saved.id;
-    } catch (error) {
-      await returnCredits(user, cost);
-      throw error;
-    }
-    revalidatePath("/app", "layout");
-  });
-  return id ? redirect(`/app/library/${id}`) : result;
-}
 
 async function change(id, data) {
   const user = await requireUser();
@@ -192,14 +154,28 @@ async function change(id, data) {
   });
 }
 
+const VERSIONS = 20;
+
+/** Keeps the text that is about to be replaced, so it can be brought back. */
+async function keepVersion(user, id, body) {
+  const draft = await prisma.content.findFirst({ where: { id, userId: user.id } });
+  if (!draft || draft.body === body) return;
+  await prisma.version.create({ data: { contentId: id, body: draft.body } });
+  const old = await prisma.version.findMany({ where: { contentId: id }, orderBy: { createdAt: "desc" }, skip: VERSIONS, select: { id: true } });
+  if (old.length) await prisma.version.deleteMany({ where: { id: { in: old.map((version) => version.id) } } });
+}
+
 export async function saveDraft(id, form) {
   return change(id, async (user) => {
     const data = parse({
       title: z.string().trim().min(1, "Enter a title.").max(120, "Use 120 characters or fewer."),
       body: z.string().min(1, "The draft is empty.").max(20_000, "This draft is too long."),
       projectId: optional(24),
+      status: z.enum(Object.keys(STATUSES)).default("draft"),
+      planDate: z.union([z.literal(""), z.iso.date("Enter a valid date.")]).default(""),
     }, form);
-    return { ...data, projectId: await ownProject(user, data.projectId) };
+    await keepVersion(user, id, data.body);
+    return { ...data, planDate: data.planDate || null, projectId: await ownProject(user, data.projectId) };
   });
 }
 
